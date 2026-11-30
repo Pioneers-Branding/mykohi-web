@@ -28,3 +28,7 @@ jobs:
         run: |
           git remote add vps ssh://root@72.61.224.90/home/mykohi.com/repo.git
           git push -f vps main
+
+      - name: Reload OpenLiteSpeed
+        run: |
+          ssh -o StrictHostKeyChecking=no root@72.61.224.90 "systemctl reload lsws || /usr/local/lsws/bin/lswsctrl reload || true"

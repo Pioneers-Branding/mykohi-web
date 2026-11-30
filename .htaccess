@@ -1,0 +1,38 @@
+# ==============================================================================
+# MyKohi Canonical 301 Redirects & Security Headers
+# Target: https://mykohi.com/
+# Enforces https://mykohi.com as the single canonical version:
+#   - http://mykohi.com      -> 301 -> https://mykohi.com/
+#   - http://www.mykohi.com  -> 301 -> https://mykohi.com/
+#   - https://www.mykohi.com -> 301 -> https://mykohi.com/
+# ==============================================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # 1. Allow Let's Encrypt / ACME challenges to pass through for SSL renewal
+    RewriteCond %{REQUEST_URI} ^/\.well-known/acme-challenge/ [NC]
+    RewriteRule .* - [L]
+
+    # 2. Redirect WWW to non-WWW (handles both http://www. and https://www.)
+    RewriteCond %{HTTP_HOST} ^www\.mykohi\.com$ [NC]
+    RewriteRule ^(.*)$ https://mykohi.com/$1 [R=301,L]
+
+    # 3. Redirect plain HTTP to HTTPS (for non-WWW domain)
+    RewriteCond %{HTTPS} off [OR]
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [OR]
+    RewriteCond %{SERVER_PORT} ^80$
+    RewriteRule ^(.*)$ https://mykohi.com/$1 [R=301,L]
+</IfModule>
+
+# ==============================================================================
+# Security & HSTS Headers
+# ==============================================================================
+<IfModule mod_headers.c>
+    # HTTP Strict Transport Security (HSTS) - 1 year, includes subdomains & preload
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" env=HTTPS
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
