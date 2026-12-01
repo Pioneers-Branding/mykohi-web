@@ -19,6 +19,9 @@
     RewriteCond %{THE_REQUEST} ^[A-Z]{3,9}\ /index\.html\ HTTP/ [NC]
     RewriteRule ^index\.html$ https://mykohi.com/ [R=301,L]
 
+    # Redirect legacy Tampa-slugged SEO URL to clean canonical SEO URL
+    RewriteRule ^search-engine-optimization-service-tampa\.html$ https://mykohi.com/search-engine-optimization.html [R=301,L]
+
     # 2. Redirect WWW to non-WWW (handles both http://www. and https://www.)
     RewriteCond %{HTTP_HOST} ^www\.mykohi\.com$ [NC]
     RewriteRule ^(.*)$ https://mykohi.com/$1 [R=301,L]
