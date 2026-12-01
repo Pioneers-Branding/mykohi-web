@@ -104,84 +104,118 @@ footer.notes { border-top: 2px solid var(--brand); }
   <header class="top">
     <a href="https://mykohi.com/" aria-label="MyKohi home"><img class="brand-logo" src="/img/brain-bulb-logo.png" alt="MyKohi" width="206" height="206"></a>
     <div class="titles">
-      <h1>Website Access &amp; Visibility Audit: tmsofthecarolinas.com</h1>
-      <div class="meta mono">TMS of the Carolinas, Raleigh NC · Checked 1 Dec 2026 · 0 pages reachable</div>
+      <h1>Website &amp; On-Page SEO Audit: tmsofthecarolinas.com</h1>
+      <div class="meta mono">TMS of the Carolinas, NeuroStar TMS, 5 NC clinics · Audited 1 Dec 2026 · 78 URLs crawled</div>
     </div>
-    <a class="dl" href="tms-of-the-carolinas-audit.pdf" download="TMS-of-the-Carolinas-Audit-MyKohi.pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>Download PDF</a>
+    <a class="dl" href="tms-of-the-carolinas-audit.pdf" download="TMS-of-the-Carolinas-SEO-Audit-MyKohi.pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>Download PDF</a>
   </header>
 
   <div class="summary">
     <div>
       <div class="score">
-        <div class="num mono" style="font-size:64px">Blocked</div>
-        <div class="grade"><b>Not scorable</b><span>No page on the site could be loaded</span></div>
+        <div class="num mono">47<small>/100</small></div>
+        <div class="grade"><b>Poor</b><span>Strict weighted score across six areas</span></div>
       </div>
-      <p class="verdict">Every address we requested, including the homepage, <code>robots.txt</code> and the sitemap, returned "403 Forbidden" from the site's own server. No pages from the domain appear in search results, and the clinic's directory listings link to an address that is also blocked. The practice has strong reviews (5.0 from 29), but its website is not doing any work to win patients.</p>
+      <p class="verdict">Microsoft Clarity session recording and ad tags load on every page, including pages with the Jotform intake form. The contact form shows as raw code on 36 pages, and phone numbers don't match from page to page. On mobile, the homepage takes 5.6 s to show its main content and 24 s to become usable.</p>
       <div class="tally" aria-label="Findings by severity">
-        <span><b class="chip c">Critical</b> <b class="mono">1</b></span>
-        <span><b class="chip h">High</b> <b class="mono">3</b></span>
-        <span><b class="chip g">Medium</b> <b class="mono">3</b></span>
+        <span><b class="chip c">Critical</b> <b class="mono">2</b></span>
+        <span><b class="chip h">High</b> <b class="mono">13</b></span>
+        <span><b class="chip g">Medium</b> <b class="mono">16</b></span>
       </div>
     </div>
     <div class="meters">
-      <h2>What could be checked</h2>
-      <div class="m"><div>Crawl access</div><div class="bar"><i style="width:2%"></i></div><div class="v">0/100</div></div>
-      <div class="m"><div>Search visibility</div><div class="bar"><i style="width:2%"></i></div><div class="v">0/100</div></div>
-      <div class="m"><div>Directory listings &amp; reviews</div><div class="bar"><i style="width:55%"></i></div><div class="v">55/100</div></div>
-      <div class="m"><div>Domain, DNS &amp; certificate</div><div class="bar"><i style="width:70%"></i></div><div class="v">70/100</div></div>
-      <div class="m"><div>On-page SEO, content, speed</div><div class="bar"><i style="width:0"></i></div><div class="v" style="font-size:11px">Not reachable</div></div>
+      <h2>Score by area <span style="text-transform:none;letter-spacing:0;font-weight:400">(weight in brackets)</span></h2>
+      <div class="m"><div>Privacy, security &amp; accessibility<span class="w">[10]</span></div><div class="bar"><i style="width:30%"></i></div><div class="v">30/100</div></div>
+      <div class="m"><div>Speed (mobile lab test)<span class="w">[10]</span></div><div class="bar"><i style="width:35%"></i></div><div class="v">35/100</div></div>
+      <div class="m"><div>Content &amp; medical trust<span class="w">[25]</span></div><div class="bar"><i style="width:45%"></i></div><div class="v">45/100</div></div>
+      <div class="m"><div>Local SEO<span class="w">[15]</span></div><div class="bar"><i style="width:45%"></i></div><div class="v">45/100</div></div>
+      <div class="m"><div>Technical &amp; crawl health<span class="w">[20]</span></div><div class="bar"><i style="width:50%"></i></div><div class="v">50/100</div></div>
+      <div class="m"><div>On-page SEO &amp; schema<span class="w">[20]</span></div><div class="bar"><i style="width:60%"></i></div><div class="v">60/100</div></div>
     </div>
   </div>
 
   <section class="fix">
     <h2>Fix first</h2>
     <ol>
-      <li><b>Check the hosting firewall:</b> in Cloudways, look at Application Settings → Bot Protection and any IP or country blocking. The 403 comes from the hosting server, not from Cloudflare.</li>
-      <li><b>Check Cloudflare:</b> review Security → WAF custom rules and any country rules, and keep verified bots (Googlebot, Bingbot, AdsBot) allowed.</li>
-      <li><b>Make <code>tmsofthecarolinas.com</code> redirect to <code>www</code>.</b> Directory listings link to the bare domain, which also returns 403.</li>
-      <li><b>Test with Google Search Console's URL Inspection</b> and from a phone on US mobile data. The live test must show the real homepage.</li>
-      <li><b>Complete the TMS List and Google listings:</b> verify the profile, add insurance plans and conditions treated.</li>
-      <li><b>Tell us when the site is open,</b> and we'll run the full audit (on-page SEO, content, local SEO, speed and privacy).</li>
+      <li><b>Remove Microsoft Clarity and the Google Ads and Bing tags from intake-form and condition pages,</b> and have HIPAA counsel review CallRail and Jotform.</li>
+      <li><b>Fix the broken contact form.</b> The raw <code>[contact-form-7 id="8882a55"]</code> text shows on 36 pages.</li>
+      <li><b>Use one phone number per clinic everywhere,</b> including Charlotte, /locations/, /contact/, Privacy and Terms.</li>
+      <li><b>Correct the OCD clearance claim on the Fayetteville page,</b> and replace the 24/7 opening hours in the schema with real hours.</li>
+      <li><b>Name a clinician as author or reviewer on every post,</b> and show Dr. Nofal on the homepage and service pages.</li>
+      <li><b>Link the orphaned Durham and Raleigh-depression pages and 33 of the 34 posts</b> from main pages, and trim Google Tag Manager to speed up mobile.</li>
     </ol>
   </section>
 
   <div class="findings">
+
     <section class="cat">
-      <header><h3>Crawl access</h3><span>0/100</span></header>
-      <div class="row"><b class="chip c">Critical</b><p>Every request returned HTTP 403 "Forbidden" from the site's nginx server behind Cloudflare, including with a normal browser identity and through a standard web-fetch tool. <em>Homepage, <code>robots.txt</code>, <code>sitemap.xml</code> and <code>sitemap_index.xml</code>, on 1 Dec.</em></p></div>
-      <div class="row"><b class="chip h">High</b><p>Search engines cannot read <code>robots.txt</code> or the sitemap, because both are behind the same block.</p></div>
-      <div class="row"><b class="chip h">High</b><p>The bare domain <code>https://tmsofthecarolinas.com</code> returns 403 instead of redirecting to <code>www</code>. That is the address the clinic's TMS List directory profile links to.</p></div>
+      <header><h3>Privacy, security &amp; accessibility</h3><span>30/100</span></header>
+      <div class="row"><b class="chip c">Critical</b><p>Through Tag Manager, Microsoft Clarity session recording (<code>ypzu9js75q</code>), Google Ads (<code>AW-16458916381</code>) and Bing Ads run on every page. That includes condition pages and pages with Jotform form <code>252442081135044</code>. HHS guidance treats this as a HIPAA risk. Check field masking, and whether each vendor signs a BAA.</p></div>
+      <div class="row"><b class="chip h">High</b><p>Third-party cookies are set as soon as a page loads. <em>11 on each page tested.</em></p></div>
+      <div class="row"><b class="chip h">High</b><p>Accessibility fails on all 3 pages tested: low-contrast text, links with no name, and an iframe with no title. The site relies on the UserWay overlay instead of fixing them. <em>4, 5 and 8 contrast failures; 5 unnamed links.</em></p></div>
+      <div class="row"><b class="chip g">Medium</b><p>CallRail call tracking runs on all 78 pages. Confirm it is covered by a BAA.</p></div>
     </section>
 
     <section class="cat">
-      <header><h3>Search visibility</h3><span>0/100</span></header>
-      <div class="row"><b class="chip h">High</b><p>No pages from the domain appear in search results. A search of the domain returned only North Carolina Secretary of State records for TMS of the Carolinas LLC. <em>Checked 1 Dec.</em></p></div>
+      <header><h3>Speed (mobile lab test)</h3><span>35/100</span></header>
+      <div class="row"><b class="chip c">Critical</b><p>The main content takes too long to appear. Google's target is 2.5 s. <em>LCP is 5.6 s on the homepage, 5.1 s on Depression and 4.3 s on Charlotte.</em></p></div>
+      <div class="row"><b class="chip h">High</b><p>Pages are slow to become usable. The 857 KB Tag Manager container blocks the main thread for 1.8–3.0 s, and third-party code blocks it for 2.6–3.5 s in total. <em>Usable at 24.4 s on the homepage, 18.7 s on Depression and 19.8 s on Charlotte.</em></p></div>
+      <div class="row"><b class="chip h">High</b><p>The homepage weighs 4.5 MB, and the Jotform form alone loads 592 KB.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>The homepage wastes bandwidth. <em>750 ms of render-blocking files, 596 KB of unused JavaScript, 258 KB of savings from modern image formats, 494 KB from correctly sized images, and 20 files with short cache times.</em></p></div>
     </section>
 
     <section class="cat">
-      <header><h3>Directory listings &amp; reviews</h3><span>55/100</span></header>
-      <div class="row"><b class="chip g">Medium</b><p>The TMS List profile is unverified, lists no insurance plans, and gives "Psychiatrist" as the only condition treated. It does name the device (NeuroStar) and two providers: Philip Nofal (Medical Director) and Lisa Suddreth (Psychiatric Nurse Practitioner).</p></div>
-      <div class="row"><b class="chip g">Medium</b><p>The name says "the Carolinas", but the only location found is in Raleigh, NC (7780 Brier Creek Pkwy, Ste 300). In the same Raleigh directory, five other clinics compete for TMS patients, and several list insurance plans.</p></div>
+      <header><h3>Content &amp; medical trust</h3><span>45/100</span></header>
+      <div class="row"><b class="chip h">High</b><p>The Fayetteville page says OCD treatment has been "FDA-cleared since 2018". That 2018 clearance belonged to a competitor's device (BrainsWay), not NeuroStar, which the clinic uses. The page also leaves out that OCD clearance is for adjunctive (add-on) treatment.</p></div>
+      <div class="row"><b class="chip h">High</b><p>All 34 posts are by Terry Wise, the CEO, who is not a clinician. No page carries a "reviewed by" line.</p></div>
+      <div class="row"><b class="chip h">High</b><p>Medical Director Dr. Philip Nofal appears only on About and his own profile, which has 176 words and 1 internal link. The Durham and Raleigh-depression pages mention "board-certified psychiatrists" without naming anyone.</p></div>
+      <div class="row"><b class="chip h">High</b><p>The core condition pages are thin, while blog posts run 750–4,500 words. <em>Depression 373 words, Anxiety 272, OCD 273, Adolescents 291, Fast Track 341.</em></p></div>
+      <div class="row"><b class="chip g">Medium</b><p>"Rated 4.8/5 by our patients" appears on Home, Charlotte, Raleigh and Concord with no source.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>The Fayetteville page says "Fort Liberty", but the base was renamed Fort Bragg again in 2025.</p></div>
     </section>
 
     <section class="cat">
-      <header><h3>Domain, DNS &amp; certificate</h3><span>70/100</span></header>
-      <div class="row"><b class="chip g">Medium</b><p>There is no DMARC record, so anyone can send email that appears to come from the clinic's domain. Add DMARC, starting at <code>p=none</code> with reporting, then move to <code>p=quarantine</code>.</p></div>
+      <header><h3>Local SEO</h3><span>45/100</span></header>
+      <div class="row"><b class="chip h">High</b><p>Phone numbers don't match. Charlotte, Privacy and Terms show <code>(704) 372-0670</code>, while the schema and the rest of the site use <code>(803) 573-9748</code>. /locations/ and /contact/ display <code>(984) 375-3133</code>, but the link dials <code>(984) 983-4276</code>.</p></div>
+      <div class="row"><b class="chip h">High</b><p>The schema says Raleigh, Cary and Fayetteville are open 00:00–23:59, seven days a week. Charlotte (Mon–Fri 8:30–5) and Concord (Mon–Fri 8–5) list real hours.</p></div>
+      <div class="row"><b class="chip h">High</b><p>Two strong local pages get no internal links. <em>/tms-therapy-durham-nc/ (2,292 words) and /depression-treatment-raleigh-nc/ (2,096 words).</em></p></div>
+      <div class="row"><b class="chip g">Medium</b><p>Cary is missing from the homepage title, H1 and meta description, and the /locations/ meta lists only Charlotte, Raleigh and Concord.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>Location URLs follow two patterns (/charlotte/ vs /tms-therapy-cary-nc/). Charlotte links to /cary/, which redirects. Charlotte, Raleigh and Concord share near-identical template meta descriptions.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>/raleigh/ and /depression-treatment-raleigh-nc/ target the same city, so they may compete with each other.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>The Organization schema uses the Concord address with <code>(980) 372-2268</code>, which isn't any clinic's number.</p></div>
+    </section>
+
+    <section class="cat">
+      <header><h3>Technical &amp; crawl health</h3><span>50/100</span></header>
+      <div class="row"><b class="chip h">High</b><p>Almost all blog posts are cut off from the main site. <em>33 of 34 posts get no link from any non-blog page.</em></p></div>
+      <div class="row"><b class="chip h">High</b><p>The Contact Form 7 shortcode doesn't render, so raw code shows on 36 pages, including Home, Depression, Fast Track, the blog index and the posts. A second form (<code>76fd493</code>) is broken on /provider-referrals/.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>All 17 team profiles (146–323 words) get only 1 internal link each, from About.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>The sitemap lists /blog/how-does-tms-work-for-anxiety/, which redirects to /does-tms-work-for-anxiety/. The two share the same title, meta description and H1.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>An old noindexed page, /neurostar-advanced-tms-therapy-in-raleigh/, is still live and linked from the Fayetteville page.</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>2 outbound links are dead (404): butler.org and cognitivefxusa.com. /tms-clinical-trials/ has 4 PubMed links on <code>http://</code>.</p></div>
+    </section>
+
+    <section class="cat">
+      <header><h3>On-page SEO &amp; schema</h3><span>60/100</span></header>
+      <div class="row"><b class="chip g">Medium</b><p>Titles are too long and will be cut off in results. <em>16 over 60 characters: the homepage (76), 9 posts (up to 79) and 6 team pages.</em></p></div>
+      <div class="row"><b class="chip g">Medium</b><p>Weak H1s: "Our Blogs", "Locations", "About Us" and "Terry CEO &amp; Donna Wise COO".</p></div>
+      <div class="row"><b class="chip g">Medium</b><p>Images are missing alt text on every page. <em>498 of 843 images (59%); location pages are missing 22 of 25.</em></p></div>
+      <div class="row"><b class="chip g">Medium</b><p>Two anxiety posts share a title, meta description and H1.</p></div>
     </section>
   </div>
 
   <footer class="notes">
     <div>
-      <h2>How it was checked</h2>
-      <p>Direct requests to every standard address, response headers, DNS, email and certificate lookups, a standard web-fetch tool, web searches for the domain, and the TMS List clinic directory, on 1 Dec 2026. Our requests came from outside the US, so the block may be a country rule. Nothing was done to get around it.</p>
+      <h2>How it was scored</h2>
+      <p>Each area was graded strictly on the evidence, then weighted. Medical trust and content carry the most weight because this is health information. Findings come from a crawl of all 78 sitemap URLs (43 pages, 34 posts and the blog index) on 1 Dec 2026, checks on 94 outbound links, and Lighthouse mobile runs on 3 pages.</p>
     </div>
     <div>
-      <h2>What passed</h2>
-      <p>A valid TLS certificate (Google Trust Services, valid to 20 Jan 2027). <code>http://www</code> redirects to <code>https://www</code>. Cloudflare sits in front of Cloudways hosting. Email runs on Microsoft 365 with Proofpoint filtering and an SPF record. The clinic has a 5.0 rating from 29 reviews and an active LLC registered since October 2020.</p>
+      <h2>Lab results and basics that passed</h2>
+      <p>Lighthouse mobile scores (Performance, Accessibility, Best Practices, SEO): Home 43, 85, 79, 92. Depression 47, 89, 79, 100. Charlotte 52, 89, 79, 100. All 78 URLs load, canonicals point to themselves, www redirects in one hop, and HTTPS, HSTS and the usual security headers are in place. Schema coverage is good, with a MedicalClinic per location, FAQ, BlogPosting and MedicalWebPage. Layout shift is about 0, posts cite PubMed, there is no Meta Pixel, Hotjar or self-made star-rating schema, 988 appears on 5 pages, and all meta descriptions are 111–161 characters. Speed was tested in one simulated run.</p>
     </div>
     <div>
       <h2>Not assessed</h2>
-      <p>Everything on the site itself was not assessed: titles, content, providers, services, schema, speed, accessibility and tracking. Nor were keyword rankings, traffic, backlinks or the Google Business Profile, which need account access. Whether US visitors and Googlebot can load the site can only be confirmed from the US or in Search Console.</p>
+      <p>Keyword rankings, organic traffic, backlinks, Google Business Profile, third-party reviews and real-user Core Web Vitals were not assessed. They need account or tool access and are not part of the score. FDA and HIPAA points are flags for review, not legal advice.</p>
     </div>
   </footer>
   <div class="brand-foot"><span>Prepared by <b>MyKohi</b>, the growth engine for mental health practices</span><span><a href="https://mykohi.com/">mykohi.com</a> · Info@mykohi.com</span></div>
