@@ -27,8 +27,8 @@
  *  5. Copy the Web app URL into SCRIPT_URL in reports/index.html.
  *  6. The client's link is https://mykohi.com/reports/?c=<their code>
  *
- * Lead tabs are found automatically: any tab with a header row containing "Email" (or "Email Address") plus "ID" or
- * "Lead Status" is a form-lead tab, and any tab with "Caller phone number" is a call tab. The
+ * Lead tabs are found automatically: any tab with a header row containing "Email" (or "Email Address") plus "ID",
+ * "Lead Status" or "Submitted at" is a form-lead tab, and any tab with "Caller phone number" is a call tab. The
  * header row can sit below a summary block; when a tab has more than one (an old header left at
  * the top), the lowest one wins. A pasted Google Ads call export with no header row is also
  * recognised (see CALL_EXPORT_COLUMNS). New campaign tabs show up without changes here.
@@ -238,7 +238,8 @@ function readTab_(sh, tabName) {
     // A data row holding header text (Meta rows shifted by a broken append) is not a header.
     if (display[i].some(v => /@/.test(v))) continue;
     const hasEmail = keys.indexOf('email') !== -1 || keys.indexOf('emailaddress') !== -1;
-    if (hasEmail && (keys.indexOf('id') !== -1 || keys.indexOf('leadstatus') !== -1)) {
+    // Form plugins without an ID column still stamp each entry with "Submitted at".
+    if (hasEmail && (keys.indexOf('id') !== -1 || keys.indexOf('leadstatus') !== -1 || keys.indexOf('submittedat') !== -1)) {
       header = { row: i, kind: 'form', hasStatus: keys.indexOf('leadstatus') !== -1 };
     } else if (keys.indexOf('callerphonenumber') !== -1) {
       header = { row: i, kind: 'call', hasStatus: false };
@@ -279,7 +280,8 @@ function parseRows_(tabName, kind, values, display, headerRow) {
   const headers = values[headerRow].map(h => String(h).trim());
   const keys = headers.map(normKey_);
   const idx = name => keys.indexOf(name);
-  const timeCol = kind === 'call' ? idx('starttime') : (idx('createdat') !== -1 ? idx('createdat') : idx('createdtime'));
+  const timeCol = kind === 'call' ? idx('starttime') :
+    ['createdat', 'createdtime', 'submittedat'].map(idx).find(c => c !== -1) ?? -1;
   const out = [];
   const submitted = {}; // signature -> timestamps, for dropping repeat submissions
   const keysUsed = {};
@@ -342,12 +344,15 @@ function parseRows_(tabName, kind, values, display, headerRow) {
     }
 
     const shown = ['firstname', 'lastname', 'name', 'fullname', 'parentname', 'email', 'emailaddress', 'phone', 'phonenumber', 'leadstatus',
-      'createdat', 'createdtime', 'starttime', 'callerphonenumber', 'callercountrycode', 'callerareacode', 'durationseconds'];
+      'createdat', 'createdtime', 'submittedat', 'starttime', 'callerphonenumber', 'callercountrycode', 'callerareacode', 'durationseconds'];
     // Forms that changed over time leave duplicate columns (Reason_for_inquiry / Reason_for_Inquiry);
     // the first non-empty one wins.
     const seen = {};
     headers.forEach((h, c) => {
       if (!h || seen[keys[c]] || shown.indexOf(keys[c]) !== -1 || HIDDEN_COLUMNS.indexOf(keys[c]) !== -1) return;
+      // Form-plugin exports repeat every field ("First Name (2)", "Insurance Provider_value"), split the
+      // phone into parts ("Phone Number(E.164)") and use consent text as headers; none of it is shown.
+      if (/\(\d+\)$|_value$|^phone number\s*\(/i.test(h) || h.length > 80 || /referrer$|^url$/i.test(h)) return;
       const v = prettyValue_(keys[c], text(c));
       if (!v) return;
       seen[keys[c]] = true;
@@ -369,7 +374,11 @@ function parseRows_(tabName, kind, values, display, headerRow) {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function isoAsWritten_(s) {
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-  return m ? MONTHS[Number(m[2]) - 1] + ' ' + m[3] + ', ' + m[1] + ', ' + m[4] + ':' + m[5] : s;
+  if (m) return MONTHS[Number(m[2]) - 1] + ' ' + m[3] + ', ' + m[1] + ', ' + m[4] + ':' + m[5];
+  // Form plugins write "11/23/2026 12:35:58 (IST Asia/Calcutta (UTC+05:30))".
+  const us = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})/);
+  if (us) return MONTHS[Number(us[1]) - 1] + ' ' + ('0' + us[2]).slice(-2) + ', ' + us[3] + ', ' + ('0' + us[4]).slice(-2) + ':' + us[5];
+  return s;
 }
 
 // Form tools export choices as codes ("blue_cross_blue_shield", "tms-neurology", "— Select a service —")
@@ -377,7 +386,7 @@ function isoAsWritten_(s) {
 function prettyValue_(key, v) {
   // Meta multiple-choice answers come joined: "depression_or_low_mood|anxiety_or_stress".
   if (/^[^|\s]+(\|[^|\s]+)+$/.test(v)) return v.split('|').map(p => prettyValue_(key, p)).filter(Boolean).join(', ');
-  v = v.replace(/^[pz]:(?=[+\d<])/, '').replace(/^_+|_+$/g, '');
+  v = v.replace(/^[pz]:(?=[+\d<])/, '').replace(/^\([A-Z]{2}\)\s*(?=\+)/, '').replace(/^_+|_+$/g, '');
   if (/^[—-]+\s*select\b/i.test(v)) return '';
   if (key === 'platform') return { fb: 'Facebook', ig: 'Instagram', an: 'Audience Network', msg: 'Messenger' }[v.toLowerCase()] || v;
   if (/^[a-z]+$/.test(v)) return ACRONYMS.indexOf(v) !== -1 ? v.toUpperCase() : v.charAt(0).toUpperCase() + v.slice(1);
@@ -445,7 +454,7 @@ function toDate_(v) {
   if (typeof v === 'number' && v > 20000 && v < 80000) {
     return new Date(Math.round((v - 25569) * 86400000));
   }
-  const s = cleanText_(v).replace(/,(\s*\d{1,2}:\d{2})/, ' $1');
+  const s = cleanText_(v).replace(/,(\s*\d{1,2}:\d{2})/, ' $1').replace(/\s*\(.*\)\s*$/, '');
   if (!s) return null;
   const d = new Date(s);
   return isNaN(d) ? null : d;
