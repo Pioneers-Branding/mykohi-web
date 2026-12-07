@@ -28,7 +28,7 @@
  *  6. The client's link is https://mykohi.com/reports/?c=<their code>
  *
  * Lead tabs are found automatically: any tab with a header row containing "Email" (or "Email Address") plus "ID",
- * "Lead Status" or "Submitted at" is a form-lead tab, and any tab with "Caller phone number" is a call tab. The
+ * "Lead Status", "Submitted at" or "First seen" is a form-lead tab, and any tab with "Caller phone number" is a call tab. The
  * header row can sit below a summary block; when a tab has more than one (an old header left at
  * the top), the lowest one wins. A pasted Google Ads call export with no header row is also
  * recognised (see CALL_EXPORT_COLUMNS). New campaign tabs show up without changes here.
@@ -238,8 +238,9 @@ function readTab_(sh, tabName) {
     // A data row holding header text (Meta rows shifted by a broken append) is not a header.
     if (display[i].some(v => /@/.test(v))) continue;
     const hasEmail = keys.indexOf('email') !== -1 || keys.indexOf('emailaddress') !== -1;
-    // Form plugins without an ID column still stamp each entry with "Submitted at".
-    if (hasEmail && (keys.indexOf('id') !== -1 || keys.indexOf('leadstatus') !== -1 || keys.indexOf('submittedat') !== -1)) {
+    // Form plugins without an ID column still stamp each entry with "Submitted at", and contact-list
+    // exports with "First seen".
+    if (hasEmail && ['id', 'leadstatus', 'submittedat', 'firstseen'].some(k => keys.indexOf(k) !== -1)) {
       header = { row: i, kind: 'form', hasStatus: keys.indexOf('leadstatus') !== -1 };
     } else if (keys.indexOf('callerphonenumber') !== -1) {
       header = { row: i, kind: 'call', hasStatus: false };
@@ -281,7 +282,9 @@ function parseRows_(tabName, kind, values, display, headerRow) {
   const keys = headers.map(normKey_);
   const idx = name => keys.indexOf(name);
   const timeCol = kind === 'call' ? idx('starttime') :
-    ['createdat', 'createdtime', 'submittedat'].map(idx).find(c => c !== -1) ?? -1;
+    ['createdat', 'createdtime', 'submittedat', 'firstseen'].map(idx).find(c => c !== -1) ?? -1;
+  // Contact lists track the lead in a plain "Status" column ("new") instead of "Lead Status".
+  const statusCol = kind === 'form' ? (idx('leadstatus') !== -1 ? idx('leadstatus') : idx('status')) : -1;
   const out = [];
   const submitted = {}; // signature -> timestamps, for dropping repeat submissions
   const keysUsed = {};
@@ -316,7 +319,7 @@ function parseRows_(tabName, kind, values, display, headerRow) {
         text(idx('parentname')) || text(idx('childname'));
       row.email = text(idx('email') !== -1 ? idx('email') : idx('emailaddress'));
       row.phone = prettyValue_('phone', text(idx('phone') !== -1 ? idx('phone') : idx('phonenumber')));
-      row.sheetStatus = text(idx('leadstatus'));
+      row.sheetStatus = text(statusCol);
       row.status = normStatus_(row.sheetStatus);
       if (row.status === 'Test' || TEST_PATTERN.test(row.name + ' ' + row.email)) continue;
       if (!row.name && !row.email && !row.phone) continue;
@@ -344,12 +347,12 @@ function parseRows_(tabName, kind, values, display, headerRow) {
     }
 
     const shown = ['firstname', 'lastname', 'name', 'fullname', 'parentname', 'email', 'emailaddress', 'phone', 'phonenumber', 'leadstatus',
-      'createdat', 'createdtime', 'submittedat', 'starttime', 'callerphonenumber', 'callercountrycode', 'callerareacode', 'durationseconds'];
+      'createdat', 'createdtime', 'submittedat', 'firstseen', 'starttime', 'callerphonenumber', 'callercountrycode', 'callerareacode', 'durationseconds'];
     // Forms that changed over time leave duplicate columns (Reason_for_inquiry / Reason_for_Inquiry);
     // the first non-empty one wins.
     const seen = {};
     headers.forEach((h, c) => {
-      if (!h || seen[keys[c]] || shown.indexOf(keys[c]) !== -1 || HIDDEN_COLUMNS.indexOf(keys[c]) !== -1) return;
+      if (!h || seen[keys[c]] || c === statusCol || shown.indexOf(keys[c]) !== -1 || HIDDEN_COLUMNS.indexOf(keys[c]) !== -1) return;
       // Form-plugin exports repeat every field ("First Name (2)", "Insurance Provider_value"), split the
       // phone into parts ("Phone Number(E.164)") and use consent text as headers; none of it is shown.
       if (/\(\d+\)$|_value$|^phone number\s*\(/i.test(h) || h.length > 80 || /referrer$|^url$/i.test(h)) return;
@@ -375,6 +378,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 function isoAsWritten_(s) {
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
   if (m) return MONTHS[Number(m[2]) - 1] + ' ' + m[3] + ', ' + m[1] + ', ' + m[4] + ':' + m[5];
+  const day = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (day) return MONTHS[Number(day[2]) - 1] + ' ' + day[3] + ', ' + day[1];
   // Form plugins write "11/23/2026 12:35:58 (IST Asia/Calcutta (UTC+05:30))".
   const us = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})/);
   if (us) return MONTHS[Number(us[1]) - 1] + ' ' + ('0' + us[2]).slice(-2) + ', ' + us[3] + ', ' + ('0' + us[4]).slice(-2) + ':' + us[5];
