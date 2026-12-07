@@ -171,10 +171,16 @@ function spreadsheetId_(urlOrId) {
 function load_(client) {
   const sections = {};
   const overrides = statusOverrides_(client.code);
+  const comments = commentsFor_(client.code);
   SECTIONS.forEach(s => {
     const list = sources_(client.sheets[s.key]);
     sections[s.key] = list.length ? readSources_(list, client.name) : { connected: false, tabs: [] };
     sections[s.key].tabs.forEach(t => t.rows.forEach(r => {
+      (r.aliases || []).forEach(alias => {
+        comments.forEach(c => { if (c.leadKey === alias) c.leadKey = r.key; });
+        if (overrides[alias] && !overrides[r.key]) overrides[r.key] = overrides[alias];
+      });
+      delete r.aliases;
       // A client's own statuses ("Contact 2") are kept as written in the sheet, digits and all.
       const own = r.sheetStatus && client.statuses.find(st => normKey_(st) === normKey_(r.sheetStatus));
       if (own) r.status = own;
@@ -189,7 +195,7 @@ function load_(client) {
       logoBg: /^#[0-9a-f]{3,8}$/i.test(client.logoBg) ? client.logoBg : '',
     },
     sections: sections,
-    comments: commentsFor_(client.code),
+    comments: comments,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -290,7 +296,7 @@ function parseRows_(tabName, kind, values, display, headerRow) {
   // Contact lists track the lead in a plain "Status" column ("new") instead of "Lead Status".
   const statusCol = kind === 'form' ? (idx('leadstatus') !== -1 ? idx('leadstatus') : idx('status')) : -1;
   const out = [];
-  const submitted = {}; // signature -> timestamps, for dropping repeat submissions
+  const submitted = {}; // signature -> rows kept, for dropping repeat submissions
   const keysUsed = {};
 
   for (let r = headerRow + 1; r < values.length; r++) {
@@ -373,9 +379,14 @@ function parseRows_(tabName, kind, values, display, headerRow) {
     // submission within an hour of another counts once. Every row of a call export is a real call.
     if (kind === 'call') { out.push(row); continue; }
     const signature = [row.name, row.email, row.phone, JSON.stringify(row.details)].join('|').toLowerCase();
-    const times = submitted[signature] || (submitted[signature] = []);
-    if (row.ts !== null && times.some(t => Math.abs(t - row.ts) < 3600000)) continue;
-    if (row.ts !== null) times.push(row.ts);
+    const kept = submitted[signature] || (submitted[signature] = []);
+    const twin = row.ts !== null && kept.find(k => Math.abs(k.ts - row.ts) < 3600000);
+    if (twin) {
+      // Comments or a status left on the hidden copy follow the lead that is shown.
+      (twin.aliases = twin.aliases || []).push(row.key);
+      continue;
+    }
+    if (row.ts !== null) kept.push(row);
     out.push(row);
   }
   return out;
