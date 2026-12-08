@@ -28,7 +28,7 @@
  *  6. The client's link is https://mykohi.com/reports/?c=<their code>
  *
  * Lead tabs are found automatically: any tab with a header row containing "Email" (or "Email Address") plus "ID",
- * "Lead Status", "Submitted at" or "First seen" is a form-lead tab (so is one with "Phone" and "Lead date"), and any tab with "Caller phone number" is a call tab. The
+ * "Lead Status", "Submitted at", "Submission date" or "First seen" is a form-lead tab (so is one with "Phone" and "Lead date"), and any tab with "Caller phone number" is a call tab. The
  * header row can sit below a summary block; when a tab has more than one (an old header left at
  * the top), the lowest one wins. A pasted Google Ads call export with no header row is also
  * recognised (see CALL_EXPORT_COLUMNS). New campaign tabs show up without changes here.
@@ -52,7 +52,9 @@ const SECTIONS = [{ key: 'ads', column: 'Ads Sheet' }, { key: 'website', column:
 const HIDDEN_COLUMNS = ['id', 'ipaddress', 'leadsource', 'leadform', 'xtwitter', 'company', 'submit', 'recaptchav3token',
   'hipaa', 'consent', 'adid', 'adname', 'adsetid', 'adsetname', 'campaignid', 'formid', 'formname', 'isorganic',
   'quizanswersjson', 'neutralcount', 'negativecount', 'positivecount', 'question1answer', 'question2answer',
-  'question3answer', 'question4answer', 'question5answer', 'question6answer'];
+  'question3answer', 'question4answer', 'question5answer', 'question6answer',
+  // LeadConnector / GoHighLevel tracking columns.
+  'timezone', 'documenturl', 'fbeventid', 'medium', 'mediumid', 'gadsource', 'gadcampaignid', 'gbraid', 'gclid', 'wbraid'];
 // A lead is a test if its name or email has a word starting with "test" (test@, Testm, test2 — but
 // not "greatest" or "contest"), or its status is "Test".
 const TEST_PATTERN = /(^|[^a-z])test|@(mailinator|example)\./i;
@@ -248,7 +250,7 @@ function readTab_(sh, tabName) {
     // exports with "First seen".
     // Lead lists shared by hand (e.g. Meta call leads) may have only a phone and a "Lead date".
     const phoneList = keys.indexOf('phone') !== -1 && keys.indexOf('leaddate') !== -1;
-    if (phoneList || hasEmail && ['id', 'leadstatus', 'submittedat', 'firstseen'].some(k => keys.indexOf(k) !== -1)) {
+    if (phoneList || hasEmail && ['id', 'leadstatus', 'submittedat', 'submissiondate', 'firstseen'].some(k => keys.indexOf(k) !== -1)) {
       header = { row: i, kind: 'form', hasStatus: keys.indexOf('leadstatus') !== -1 };
     } else if (keys.indexOf('callerphonenumber') !== -1) {
       header = { row: i, kind: 'call', hasStatus: false };
@@ -290,7 +292,7 @@ function parseRows_(tabName, kind, values, display, headerRow) {
   const keys = headers.map(normKey_);
   const idx = name => keys.indexOf(name);
   const timeCol = kind === 'call' ? idx('starttime') :
-    ['createdat', 'createdtime', 'submittedat', 'firstseen', 'leaddate'].map(idx).find(c => c !== -1) ?? -1;
+    ['createdat', 'createdtime', 'submittedat', 'submissiondate', 'firstseen', 'leaddate'].map(idx).find(c => c !== -1) ?? -1;
   // "Lead name (as shared)" and similar.
   const leadNameCol = keys.findIndex(k => k.indexOf('leadname') === 0);
   // Contact lists track the lead in a plain "Status" column ("new") instead of "Lead Status".
@@ -302,7 +304,9 @@ function parseRows_(tabName, kind, values, display, headerRow) {
   for (let r = headerRow + 1; r < values.length; r++) {
     const raw = values[r];
     if (!raw.some(v => v !== '' && v !== null)) continue;
-    const text = c => (c === -1 ? '' : cleanText_(display[r][c]));
+    // A number column formatted as scientific ("1.44E+10" for a phone) is read from its real value.
+    const text = c => (c === -1 ? '' : typeof raw[c] === 'number' && /E\+\d+$/i.test(display[r][c])
+      ? String(Math.round(raw[c])) : cleanText_(display[r][c]));
     // Some rows have the date in another column (older form versions) or none in the date column;
     // fall back to the first other cell that looks like a date.
     let dateCol = timeCol;
@@ -361,7 +365,7 @@ function parseRows_(tabName, kind, values, display, headerRow) {
     }
 
     const shown = ['firstname', 'lastname', 'name', 'fullname', 'parentname', 'email', 'emailaddress', 'phone', 'phonenumber', 'leadstatus',
-      'createdat', 'createdtime', 'submittedat', 'firstseen', 'leaddate', 'starttime', 'callerphonenumber', 'callercountrycode', 'callerareacode', 'durationseconds'];
+      'createdat', 'createdtime', 'submittedat', 'submissiondate', 'firstseen', 'leaddate', 'starttime', 'callerphonenumber', 'callercountrycode', 'callerareacode', 'durationseconds'];
     // Forms that changed over time leave duplicate columns (Reason_for_inquiry / Reason_for_Inquiry);
     // the first non-empty one wins.
     const seen = {};
