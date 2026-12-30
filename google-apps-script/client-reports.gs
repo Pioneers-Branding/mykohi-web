@@ -250,7 +250,7 @@ function readTab_(sh, tabName) {
     // exports with "First seen".
     // Lead lists shared by hand (e.g. Meta call leads) may have only a phone and a "Lead date".
     const phoneList = keys.indexOf('phone') !== -1 && keys.indexOf('leaddate') !== -1;
-    if (phoneList || hasEmail && ['id', 'leadstatus', 'submittedat', 'submissiondate', 'firstseen'].some(k => keys.indexOf(k) !== -1)) {
+    if (phoneList || hasEmail && (keys.indexOf('id') !== -1 || keys.indexOf('leadstatus') !== -1 || timeColumn_(keys) !== -1)) {
       header = { row: i, kind: 'form', hasStatus: keys.indexOf('leadstatus') !== -1 };
     } else if (keys.indexOf('callerphonenumber') !== -1) {
       header = { row: i, kind: 'call', hasStatus: false };
@@ -291,8 +291,7 @@ function parseRows_(tabName, kind, values, display, headerRow) {
   const headers = values[headerRow].map(h => String(h).trim());
   const keys = headers.map(normKey_);
   const idx = name => keys.indexOf(name);
-  const timeCol = kind === 'call' ? idx('starttime') :
-    ['createdat', 'createdtime', 'submittedat', 'submissiondate', 'firstseen', 'leaddate'].map(idx).find(c => c !== -1) ?? -1;
+  const timeCol = kind === 'call' ? idx('starttime') : timeColumn_(keys);
   // "Lead name (as shared)" and similar.
   const leadNameCol = keys.findIndex(k => k.indexOf('leadname') === 0);
   // Contact lists track the lead in a plain "Status" column ("new") instead of "Lead Status".
@@ -370,7 +369,7 @@ function parseRows_(tabName, kind, values, display, headerRow) {
     // the first non-empty one wins.
     const seen = {};
     headers.forEach((h, c) => {
-      if (!h || seen[keys[c]] || c === statusCol || c === leadNameCol || shown.indexOf(keys[c]) !== -1 || HIDDEN_COLUMNS.indexOf(keys[c]) !== -1) return;
+      if (!h || seen[keys[c]] || c === timeCol || c === statusCol || c === leadNameCol || shown.indexOf(keys[c]) !== -1 || HIDDEN_COLUMNS.indexOf(keys[c]) !== -1) return;
       // Form-plugin exports repeat every field ("First Name (2)", "Insurance Provider_value"), split the
       // phone into parts ("Phone Number(E.164)") and use consent text as headers; none of it is shown.
       if (/\(\d+\)$|_value$|^phone number\s*\(/i.test(h) || h.length > 80 || /referrer$|^url$/i.test(h)) return;
@@ -396,6 +395,17 @@ function parseRows_(tabName, kind, values, display, headerRow) {
   return out;
 }
 
+// The column holding when the lead came in. A time zone note after the name ("Submission Date (IST)")
+// is allowed.
+const TIME_COLUMNS = ['createdat', 'createdtime', 'submittedat', 'submissiondate', 'firstseen', 'leaddate'];
+function timeColumn_(keys) {
+  for (const name of TIME_COLUMNS) {
+    const c = keys.findIndex(k => k === name || (k.indexOf(name) === 0 && /^(ist|utc|gmt|est|edt|cst|cdt|pst|pdt|et|ct|pt)$/.test(k.slice(name.length))));
+    if (c !== -1) return c;
+  }
+  return -1;
+}
+
 // Meta exports dates as "2026-08-28T00:51:39+05:30"; show them as written ("Aug 28, 2026, 00:51").
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function isoAsWritten_(s) {
@@ -403,6 +413,9 @@ function isoAsWritten_(s) {
   if (m) return MONTHS[Number(m[2]) - 1] + ' ' + m[3] + ', ' + m[1] + ', ' + m[4] + ':' + m[5];
   const day = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (day) return MONTHS[Number(day[2]) - 1] + ' ' + day[3] + ', ' + day[1];
+  // HubSpot writes "30 Dec 2026 20:23:10".
+  const dmy = s.match(/^(\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})(?:,? (\d{1,2}):(\d{2}))?/);
+  if (dmy) return dmy[2] + ' ' + ('0' + dmy[1]).slice(-2) + ', ' + dmy[3] + (dmy[4] ? ', ' + ('0' + dmy[4]).slice(-2) + ':' + dmy[5] : '');
   // Form plugins write "11/23/2026 12:35:58 (IST Asia/Calcutta (UTC+05:30))".
   const us = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})/);
   if (us) return MONTHS[Number(us[1]) - 1] + ' ' + ('0' + us[2]).slice(-2) + ', ' + us[3] + ', ' + ('0' + us[4]).slice(-2) + ':' + us[5];
