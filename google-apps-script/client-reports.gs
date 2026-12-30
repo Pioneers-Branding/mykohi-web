@@ -113,7 +113,7 @@ function doPost(e) {
 }
 
 // Bump with each change, so opening the web app URL shows which version is live.
-const SCRIPT_VERSION = '2026-12-31';
+const SCRIPT_VERSION = '2026-12-31b';
 
 function doGet() {
   return json({ ok: true, service: 'mykohi-client-reports', version: SCRIPT_VERSION });
@@ -295,6 +295,8 @@ function parseRows_(tabName, kind, values, display, headerRow) {
   const keys = headers.map(normKey_);
   const idx = name => keys.indexOf(name);
   const timeCol = kind === 'call' ? idx('starttime') : timeColumn_(keys);
+  // Every column that holds the time (HubSpot has a raw "Submission Date" and a readable "Submission Date (IST)").
+  const timeCols = kind === 'call' ? [timeCol] : timeColumns_(keys);
   // "Lead name (as shared)" and similar.
   const leadNameCol = keys.findIndex(k => k.indexOf('leadname') === 0);
   // Contact lists track the lead in a plain "Status" column ("new") instead of "Lead Status".
@@ -313,6 +315,9 @@ function parseRows_(tabName, kind, values, display, headerRow) {
     // fall back to the first other cell that looks like a date.
     let dateCol = timeCol;
     let when = timeCol === -1 ? null : toDate_(raw[timeCol]);
+    // Show the date as written: a readable time column wins over a raw timestamp.
+    const written = timeCols.find(c => c !== -1 && toDate_(raw[c]) && !/^\d+$/.test(text(c)));
+    if (written !== undefined) { dateCol = written; when = when || toDate_(raw[written]); }
     for (let c = 0; !when && c < raw.length; c++) {
       if (c === timeCol || !(raw[c] instanceof Date || DATE_TEXT.test(text(c)))) continue;
       when = toDate_(raw[c]);
@@ -323,7 +328,7 @@ function parseRows_(tabName, kind, values, display, headerRow) {
       kind: kind,
       ts: when ? when.getTime() : null,
       // Dates show as they appear in the sheet; only bare serial numbers get formatted.
-      when: !when ? '' : typeof raw[dateCol] === 'number' ? Utilities.formatDate(when, 'UTC', 'MMM dd, yyyy, HH:mm') : isoAsWritten_(text(dateCol)),
+      when: !when ? '' : typeof raw[dateCol] === 'number' || /^\d+$/.test(text(dateCol)) ? Utilities.formatDate(when, 'UTC', 'MMM dd, yyyy, HH:mm') : isoAsWritten_(text(dateCol)),
       details: [],
     };
 
@@ -372,7 +377,7 @@ function parseRows_(tabName, kind, values, display, headerRow) {
     // the first non-empty one wins.
     const seen = {};
     headers.forEach((h, c) => {
-      if (!h || seen[keys[c]] || c === timeCol || c === statusCol || c === leadNameCol || shown.indexOf(keys[c]) !== -1 || HIDDEN_COLUMNS.indexOf(keys[c]) !== -1) return;
+      if (!h || seen[keys[c]] || timeCols.indexOf(c) !== -1 || c === statusCol || c === leadNameCol || shown.indexOf(keys[c]) !== -1 || HIDDEN_COLUMNS.indexOf(keys[c]) !== -1) return;
       // Form-plugin exports repeat every field ("First Name (2)", "Insurance Provider_value"), split the
       // phone into parts ("Phone Number(E.164)") and use consent text as headers; none of it is shown.
       if (/\(\d+\)$|_value$|^phone number\s*\(/i.test(h) || h.length > 80 || /referrer$|^url$/i.test(h)) return;
@@ -401,12 +406,17 @@ function parseRows_(tabName, kind, values, display, headerRow) {
 // The column holding when the lead came in. A time zone note after the name ("Submission Date (IST)")
 // is allowed.
 const TIME_COLUMNS = ['createdat', 'createdtime', 'submittedat', 'submissiondate', 'firstseen', 'leaddate'];
+function timeColumns_(keys) {
+  const out = [];
+  TIME_COLUMNS.forEach(name => keys.forEach((k, c) => {
+    if ((k === name || (k.indexOf(name) === 0 && /^(ist|utc|gmt|est|edt|cst|cdt|pst|pdt|et|ct|pt)$/.test(k.slice(name.length)))) &&
+      out.indexOf(c) === -1) out.push(c);
+  }));
+  return out;
+}
 function timeColumn_(keys) {
-  for (const name of TIME_COLUMNS) {
-    const c = keys.findIndex(k => k === name || (k.indexOf(name) === 0 && /^(ist|utc|gmt|est|edt|cst|cdt|pst|pdt|et|ct|pt)$/.test(k.slice(name.length))));
-    if (c !== -1) return c;
-  }
-  return -1;
+  const cols = timeColumns_(keys);
+  return cols.length ? cols[0] : -1;
 }
 
 // Meta exports dates as "2026-08-28T00:51:39+05:30"; show them as written ("Aug 28, 2026, 00:51").
@@ -498,6 +508,8 @@ function toDate_(v) {
   if (typeof v === 'number' && v > 20000 && v < 80000) {
     return new Date(Math.round((v - 25569) * 86400000));
   }
+  // A raw timestamp in milliseconds (HubSpot's "Submission Date": 1798642389701).
+  if (/^\d{12,13}$/.test(String(v).trim())) return new Date(Number(v));
   const s = cleanText_(v).replace(/,(\s*\d{1,2}:\d{2})/, ' $1').replace(/\s*\(.*\)\s*$/, '');
   if (!s) return null;
   const d = new Date(s);
