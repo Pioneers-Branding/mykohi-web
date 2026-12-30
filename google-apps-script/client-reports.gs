@@ -112,8 +112,11 @@ function doPost(e) {
   }
 }
 
+// Bump with each change, so opening the web app URL shows which version is live.
+const SCRIPT_VERSION = '2026-12-31';
+
 function doGet() {
-  return json({ ok: true, service: 'mykohi-client-reports' });
+  return json({ ok: true, service: 'mykohi-client-reports', version: SCRIPT_VERSION });
 }
 
 function json(obj) {
